@@ -89,7 +89,7 @@ jobs:
           curl -sf http://127.0.0.1:11434/api/version > /dev/null
           echo "✓ ollama running"
 
-          sudo ./ollama-pull-hfco.sh hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0
+          ./ollama-pull-hfco.sh hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0
 
           ollama list | grep "hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0"
           echo "✓ model registered"
