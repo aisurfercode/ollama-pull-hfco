@@ -23,4 +23,4 @@ jobs:
 
           OLLAMA_MODELS="$HOME/.ollama/models" ./test.sh --pull
 
-          kill $OLLAMA_PID   
+          kill $OLLAMA_PID 2>/dev/null || true
