@@ -1,0 +1,16 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  api-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          set -e
+          M=$(curl -sfL \
+            -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+            "https://huggingface.co/v2/bartowski/Llama-3.2-1B-Instruct-GGUF/manifests/Q4_K_M")
+          echo "$M" | jq -e '.schemaVersion == 2'
+          echo "$M" | jq -e '.config.digest | startswith("sha256:")'
+          [[ $(echo "$M" | jq '.layers | length') -ge 1 ]]
+          echo "✓ manifest contract intact"   

@@ -1,4 +1,5 @@
 # ollama-pull-hfco
+[![CI](https://github.com/aisurfercode/ollama-pull-hfco/actions/workflows/ci.yml/badge.svg)](https://github.com/aisurfercode/ollama-pull-hfco/actions/workflows/ci.yml)   
 
 Pull `hf.co` models into Ollama with your Hugging Face token, parallel downloads, and infinite resume.
 
