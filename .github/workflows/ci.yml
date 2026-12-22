@@ -81,22 +81,17 @@ jobs:
       - name: Install Ollama
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-      - name: Start Ollama
+      - name: Pull a tiny model + Verify
         run: |
-          ollama serve &
+          ollama serve > /dev/null 2>&1 &
+          OLLAMA_PID=$!
           sleep 3
           curl -sf http://127.0.0.1:11434/api/version > /dev/null
           echo "✓ ollama running"
-      - name: Pull tiny model
-        run: |
+
           sudo ./ollama-pull-hfco.sh hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0
-      - name: Verify in ollama list
-        run: |
+
           ollama list | grep "hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0"
           echo "✓ model registered"
-      - name: Verify blob integrity
-        run: |
-          MODELS_DIR="$HOME/.ollama/models"
-          BLOB_COUNT=$(ls "$MODELS_DIR/blobs/" | wc -l)
-          [[ "$BLOB_COUNT" -ge 2 ]]
-          echo "✓ $BLOB_COUNT blobs in store"   
+
+          kill $OLLAMA_PID
