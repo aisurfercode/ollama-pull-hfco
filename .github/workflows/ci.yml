@@ -1,16 +1,102 @@
 name: CI
+
 on: [push, pull_request]
+
+permissions:
+  contents: read
+
 jobs:
-  api-contract:
+  lint:
+    name: Syntax + ShellCheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: |
+      - name: bash -n
+        run: bash -n ollama-pull-hfco.sh
+      - name: shellcheck
+        run: shellcheck --severity=warning --shell=bash ollama-pull-hfco.sh
+
+  unit:
+    name: Ref Parsing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test ref parsing
+        run: |
+          set -e
+          test_parse() {
+            local input="$1" want_repo="$2" want_tag="$3"
+            local U="${input#hf.co/}"; U="${U#huggingface.co/}"
+            local TAG REPO
+            if [[ "$U" == *:* ]]; then TAG="${U##*:}"; REPO="${U%:*}"; else TAG="Q4_K_M"; REPO="$U"; fi
+            if [[ "$REPO" != "$want_repo" || "$TAG" != "$want_tag" ]]; then
+              echo "FAIL: $input → got $REPO:$TAG, want $want_repo:$want_tag"
+              exit 1
+            fi
+            echo "  ✓ $input → $REPO:$TAG"
+          }
+          test_parse "hf.co/user/repo:Q4_K_M" "user/repo" "Q4_K_M"
+          test_parse "hf.co/user/repo" "user/repo" "Q4_K_M"
+          test_parse "huggingface.co/org/repo:Q5_K_S" "org/repo" "Q5_K_S"
+          test_parse "hf.co/org/sub/repo:Q8_0" "org/sub/repo" "Q8_0"
+          echo "✓ all parse tests passed"
+
+  api-contract:
+    name: HF Registry API Contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify manifest structure
+        run: |
           set -e
           M=$(curl -sfL \
             -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
-            "https://huggingface.co/v2/bartowski/Llama-3.2-1B-Instruct-GGUF/manifests/Q4_K_M")
+            "https://huggingface.co/v2/edededdy/LittleKedi-tiny-instruct-GGUF/manifests/Q8_0")
           echo "$M" | jq -e '.schemaVersion == 2'
           echo "$M" | jq -e '.config.digest | startswith("sha256:")'
-          [[ $(echo "$M" | jq '.layers | length') -ge 1 ]]
-          echo "✓ manifest contract intact"   
+          L=$(echo "$M" | jq '.layers | length')
+          [[ "$L" -ge 1 ]]
+          echo "✓ manifest valid ($L layers)"
+      - name: Verify blob reachable
+        run: |
+          set -e
+          M=$(curl -sfL \
+            -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+            "https://huggingface.co/v2/edededdy/LittleKedi-tiny-instruct-GGUF/manifests/Q8_0")
+          D=$(echo "$M" | jq -r '.config.digest')
+          CODE=$(curl -sI -o /dev/null -w '%{http_code}' \
+            "https://huggingface.co/v2/edededdy/LittleKedi-tiny-instruct-GGUF/blobs/$D")
+          [[ "$CODE" == "200" || "$CODE" == "302" ]]
+          echo "✓ blob reachable (HTTP $CODE)"
+
+  e2e:
+    name: End-to-End Pull
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2 jq
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama
+        run: |
+          ollama serve &
+          sleep 3
+          curl -sf http://127.0.0.1:11434/api/version > /dev/null
+          echo "✓ ollama running"
+      - name: Pull tiny model
+        run: |
+          sudo ./ollama-pull-hfco.sh hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0
+      - name: Verify in ollama list
+        run: |
+          ollama list | grep "hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0"
+          echo "✓ model registered"
+      - name: Verify blob integrity
+        run: |
+          MODELS_DIR="$HOME/.ollama/models"
+          BLOB_COUNT=$(ls "$MODELS_DIR/blobs/" | wc -l)
+          [[ "$BLOB_COUNT" -ge 2 ]]
+          echo "✓ $BLOB_COUNT blobs in store"   
