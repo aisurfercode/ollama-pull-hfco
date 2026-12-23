@@ -112,7 +112,7 @@ echo ""
 echo "▶ 8. MODEL pulled from HF (~130 MB)"
 if [[ "${1:-}" == "--pull" ]]; then
   echo " Pulling hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0 ..."
-  if sudo ./ollama-pull-hfco.sh hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0; then
+  if sudo OLLAMA_MODELS="$OLLAMA_MODELS" ./ollama-pull-hfco.sh hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0; then
     ok "pull succeeded"
     if ollama list 2>/dev/null | grep -q "hf.co/edededdy/LittleKedi-tiny-instruct-GGUF:Q8_0"; then
       ok "visible in ollama list"
