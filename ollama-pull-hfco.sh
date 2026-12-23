@@ -126,6 +126,17 @@ for i in $(seq 0 $((LAYER_COUNT - 1))); do
       echo "  ⚠ size mismatch: expected $SIZE, got $ACTUAL_SIZE"
     fi
 
+    # --- SHA-256 digest verification ---
+    EXPECTED="${DIGEST#sha256:}"
+    ACTUAL_HASH=$(sha256sum "$BLOB_PATH" | awk '{print $1}')
+    if [[ "$ACTUAL_HASH" != "$EXPECTED" ]]; then
+      echo "✗ digest mismatch — deleting corrupted blob" >&2
+      rm -f "$BLOB_PATH"
+      exit 1
+    fi
+
+    echo "  ✓ digest verified"
+
   else
     echo "  ↓ $MEDIA_TYPE ($SIZE B)"
     curl -sfL "${AUTH[@]}" "$BLOB_URL" -o "$BLOB_PATH" || {
