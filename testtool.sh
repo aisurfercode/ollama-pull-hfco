@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test.sh — run locally before pushing: ./test.sh [--e2e]
+# testool.sh — run locally before pushing: ./testool.sh [--pull]
 
 PASS=0
 FAIL=0

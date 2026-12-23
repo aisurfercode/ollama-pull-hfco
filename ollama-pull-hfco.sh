@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+umask 022
 
 # --- Parse args ---
 USE_CURL=0
