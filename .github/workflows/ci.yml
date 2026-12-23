@@ -21,6 +21,6 @@ jobs:
           sleep 3
           curl -sf http://127.0.0.1:11434/api/version > /dev/null
 
-          OLLAMA_MODELS="$HOME/.ollama/models" ./test.sh --pull
+          OLLAMA_MODELS="$HOME/.ollama/models" ./testtool.sh --pull
 
           kill $OLLAMA_PID 2>/dev/null || true

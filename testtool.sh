@@ -21,7 +21,7 @@ echo ""
 # ─── 2. ShellCheck ───
 echo "▶ 2. ShellCheck"
 if command -v shellcheck &>/dev/null; then
-  if shellcheck --severity=warning --shell=bash ollama-pull-hfco.sh 2>&1; then
+  if shellcheck --severity=warning --shell=bash ollama-pull-hfco.sh testtool.sh 2>&1; then
     ok "clean"
   else
     fail "issues found"
